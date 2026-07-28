@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>专注学习打卡</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        /* ===== 紧凑模式 ===== */
+        .mode-compact {
+            font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+            background: #FBF9F6;
+            color: #7C6F64;
+            width: 100%;
+            height: 100vh;
+            overflow: hidden;
+            user-select: none;
+            border-radius: 0;
+        }
+
+        .mode-compact .float-container {
+            padding: 16px 20px;
+            background: #FBF9F6;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .mode-compact .float-display {
+            text-align: center;
+            font-size: 2.4em;
+            font-weight: 300;
+            letter-spacing: 3px;
+            color: #7C6F64;
+            margin-bottom: 12px;
+            font-variant-numeric: tabular-nums;
+            transition: color 0.3s;
+        }
+
+        .mode-compact .float-controls {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .mode-compact .btn-f {
+            width: 48px;
+            height: 48px;
+            border: none;
+            border-radius: 50%;
+            font-size: 1.1em;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .mode-compact .btn-f:active { transform: scale(0.92); }
+        .mode-compact .btn-f-start { background: #C4B7A6; color: #FBF9F6; }
+        .mode-compact .btn-f-start:hover { filter: brightness(0.94); }
+        .mode-compact .btn-f-start:disabled { background: #DCD5CB; cursor: not-allowed; }
+        .mode-compact .btn-f-pause { background: #D6C9B8; color: #FBF9F6; }
+        .mode-compact .btn-f-pause:hover { filter: brightness(0.94); }
+        .mode-compact .btn-f-pause:disabled { background: #E8E3DA; cursor: not-allowed; }
+        .mode-compact .btn-f-reset { background: #EDE9E2; color: #7C6F64; }
+        .mode-compact .btn-f-reset:hover { background: #E2DCD3; }
+        .mode-compact .float-status { text-align: center; font-size: 0.75em; color: #B5A695; margin-top: 8px; min-height: 18px; }
+
+        /* ===== 全屏模式 ===== */
+        .mode-full { display: none; }
+
+        @media (min-width: 501px) {
+            .mode-compact { display: none; }
+            .mode-full { display: block; }
+            body { background: #F0EDE8; padding: 0; }
+        }
+
+        .full-header { text-align: center; padding: 40px 20px 20px; }
+        .full-header h1 { font-size: 1.8em; color: #7C6F64; margin-bottom: 6px; transition: color 0.3s; }
+        .full-header p { color: #B5A695; font-size: 0.95em; transition: color 0.3s; }
+        .full-body { max-width: 600px; margin: 0 auto; padding: 0 20px; text-align: center; }
+        .full-timer-box {
+            background: #FBF9F6;
+            border-radius: 20px;
+            padding: 36px 20px 28px;
+            box-shadow: 0 4px 20px rgba(120, 110, 95, 0.08);
+            margin-bottom: 24px;
+            transition: background 0.3s, box-shadow 0.3s;
+        }
+        .full-timer-display {
+            font-size: 3.6em;
+            font-weight: 300;
+            color: #7C6F64;
+            letter-spacing: 5px;
+            margin-bottom: 24px;
+            font-variant-numeric: tabular-nums;
+            transition: color 0.3s;
+        }
+        .full-timer-controls { display: flex; gap: 16px; justify-content: center; margin-bottom: 14px; flex-wrap: wrap; }
+        .btn-full {
+            padding: 12px 28px; border: none; border-radius: 30px; font-size: 1em;
+            cursor: pointer; font-weight: 500; transition: all 0.2s;
+        }
+        .btn-full:active { transform: scale(0.97); }
+        .btn-full-primary { background: #C4B7A6; color: #FBF9F6; }
+        .btn-full-primary:hover { filter: brightness(0.94); }
+        .btn-full-primary:disabled { background: #DCD5CB; cursor: not-allowed; }
+        .btn-full-pause { background: #D6C9B8; color: #FBF9F6; }
+        .btn-full-pause:hover { filter: brightness(0.94); }
+        .btn-full-pause:disabled { background: #E8E3DA; cursor: not-allowed; }
+        .btn-full-reset { background: #EDE9E2; color: #7C6F64; }
+        .btn-full-reset:hover { background: #E2DCD3; }
+        .full-status { color: #B5A695; font-size: 0.9em; transition: color 0.3s; }
+        .full-back-link {
+            display: inline-block; margin-top: 20px; padding: 12px 32px;
+            background: #E8E3DA; color: #7C6F64; border-radius: 30px;
+            text-decoration: none; font-size: 0.95em; transition: all 0.2s;
+        }
+        .full-back-link:hover { background: #DCD5CB; }
+        .full-footer { text-align: center; padding: 30px 20px; color: #B5A695; font-size: 0.85em; transition: color 0.3s; }
+    </style>
+</head>
+<body>
+    <!-- 紧凑模式 -->
+    <div class="mode-compact" id="compactMode">
+        <div class="float-container" id="compactContainer">
+            <div class="float-display" id="floatDisplay">00:00:00</div>
+            <div class="float-controls">
+                <button class="btn-f btn-f-start" id="startBtn">▶</button>
+                <button class="btn-f btn-f-pause" id="pauseBtn" disabled>⏸</button>
+                <button class="btn-f btn-f-reset" id="resetBtn">↺</button>
+            </div>
+            <div class="float-status" id="statusText">点击 ▶ 开始专注</div>
+        </div>
+    </div>
+
+    <!-- 全屏模式 -->
+    <div class="mode-full" id="fullMode">
+        <div class="full-header">
+            <h1 id="fullTitle">📚 专注计时</h1>
+            <p id="fullDate"></p>
+        </div>
+        <div class="full-body">
+            <div class="full-timer-box" id="fullTimerBox">
+                <div class="full-timer-display" id="fullTimerDisplay">00:00:00</div>
+                <div class="full-timer-controls">
+                    <button class="btn-full btn-full-primary" id="fullStartBtn">▶ 开始学习</button>
+                    <button class="btn-full btn-full-pause" id="fullPauseBtn" disabled>⏸ 暂停</button>
+                    <button class="btn-full btn-full-reset" id="fullResetBtn">↺ 重置</button>
+                </div>
+                <div class="full-status" id="fullStatus">点击 ▶ 开始专注</div>
+            </div>
+            <a class="full-back-link" href="index.html" target="_blank">📂 打开完整学习打卡页面</a>
+        </div>
+        <div class="full-footer" id="fullFooter">🎯 每天进步一点点，坚持带来大改变</div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'studyCheckinData';
+
+        // ===== 完整的主题调色板（与主页面一致） =====
+        const THEMES = {
+            '#C4B7A6': { name: '莫兰迪灰褐', bg: '#F0EDE8', header: '#E8E3DA', card: '#FBF9F6', accent: '#C4B7A6', text: '#7C6F64', textStrong: '#A58B72', border: '#EDE9E2', subBg: '#F5F2EE', light: '#DCD5CB' },
+            '#B5A88C': { name: '大地米色', bg: '#EDE8DE', header: '#E3DCD0', card: '#FAF7F2', accent: '#B5A88C', text: '#706657', textStrong: '#9A8B72', border: '#E8E2D6', subBg: '#F2EDE4', light: '#D5CCBC' },
+            '#9CA3AF': { name: '高级灰蓝', bg: '#E8ECF0', header: '#DCE1E8', card: '#F8F9FA', accent: '#9CA3AF', text: '#5C6370', textStrong: '#788091', border: '#E4E8ED', subBg: '#F0F2F5', light: '#D1D6DE' },
+            '#A8B5A0': { name: '雾霾绿', bg: '#E8EDE4', header: '#DCE3D5', card: '#F7F9F5', accent: '#A8B5A0', text: '#5E6B56', textStrong: '#7E8E74', border: '#E3E8DD', subBg: '#EFF3EB', light: '#CED6C5' },
+            '#C4A4A4': { name: '莫兰迪粉', bg: '#F0E8E8', header: '#E8DDDD', card: '#FBF7F7', accent: '#C4A4A4', text: '#735D5D', textStrong: '#9A7A7A', border: '#EDE2E2', subBg: '#F5EEEE', light: '#DCCCCC' },
+            '#A8A0C4': { name: '丁香紫', bg: '#EBE8F0', header: '#E0DCE8', card: '#F9F7FB', accent: '#A8A0C4', text: '#5C5670', textStrong: '#7A729A', border: '#E6E2ED', subBg: '#F1EEF5', light: '#D4D0DE' }
+        };
+
+        // ===== 读取并应用主题 =====
+        function getThemeKey() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const data = JSON.parse(raw);
+                    return data.themeKey || '#C4B7A6';
+                }
+            } catch(e) {}
+            return '#C4B7A6';
+        }
+
+        function applyTheme(themeKey) {
+            const theme = THEMES[themeKey];
+            if (!theme) return;
+
+            // 生成阴影色
+            const r = parseInt(theme.accent.slice(1,3), 16);
+            const g = parseInt(theme.accent.slice(3,5), 16);
+            const b = parseInt(theme.accent.slice(5,7), 16);
+
+            const style = document.createElement('style');
+            style.id = 'theme-style';
+            // 移除旧的
+            const old = document.getElementById('theme-style');
+            if (old) old.remove();
+
+            style.textContent = `
+                body { background: ${theme.bg} !important; }
+                .mode-compact { background: ${theme.bg} !important; }
+                .mode-compact .float-container { background: ${theme.card} !important; }
+                .mode-compact .float-display { color: ${theme.text} !important; }
+                .mode-compact .btn-f-start { background: ${theme.accent} !important; color: #FBF9F6 !important; }
+                .mode-compact .btn-f-start:disabled { background: ${theme.light} !important; }
+                .mode-compact .btn-f-pause { background: ${theme.light} !important; color: #FBF9F6 !important; }
+                .mode-compact .btn-f-pause:disabled { background: ${theme.border} !important; }
+                .mode-compact .btn-f-reset { background: ${theme.subBg} !important; color: ${theme.text} !important; }
+                .mode-compact .btn-f-reset:hover { background: ${theme.border} !important; }
+                .mode-compact .float-status { color: ${theme.textStrong} !important; }
+                .full-header h1 { color: ${theme.text} !important; }
+                .full-header p { color: ${theme.textStrong} !important; }
+                .full-timer-box { background: ${theme.card} !important; box-shadow: 0 4px 20px rgba(${r},${g},${b},0.08) !important; }
+                .full-timer-display { color: ${theme.text} !important; }
+                .btn-full-primary { background: ${theme.accent} !important; color: #FBF9F6 !important; }
+                .btn-full-primary:disabled { background: ${theme.light} !important; }
+                .btn-full-pause { background: ${theme.light} !important; color: #FBF9F6 !important; }
+                .btn-full-pause:disabled { background: ${theme.border} !important; }
+                .btn-full-reset { background: ${theme.subBg} !important; color: ${theme.text} !important; }
+                .btn-full-reset:hover { background: ${theme.border} !important; }
+                .full-status { color: ${theme.textStrong} !important; }
+                .full-back-link { background: ${theme.header} !important; color: ${theme.text} !important; }
+                .full-back-link:hover { background: ${theme.light} !important; }
+                .full-footer { color: ${theme.textStrong} !important; }
+            `;
+            document.head.appendChild(style);
+        }
+
+        // ===== 初始化主题 =====
+        applyTheme(getThemeKey());
+
+        // 监听主题变化（当主页面修改主题时）
+        setInterval(() => {
+            applyTheme(getThemeKey());
+        }, 1000);
+
+        // ===== 计时器 =====
+        const display = document.getElementById('floatDisplay');
+        const startBtn = document.getElementById('startBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const statusText = document.getElementById('statusText');
+        const fullDisplay = document.getElementById('fullTimerDisplay');
+        const fullStartBtn = document.getElementById('fullStartBtn');
+        const fullPauseBtn = document.getElementById('fullPauseBtn');
+        const fullResetBtn = document.getElementById('fullResetBtn');
+        const fullStatus = document.getElementById('fullStatus');
+
+        let seconds = 0;
+        let running = false;
+        let paused = false;
+        let lastTick = null;
+
+        // 日期
+        const now = new Date();
+        const weekdays = ['日', '一', '二', '三', '四', '五', '六'];
+        document.getElementById('fullDate').textContent =
+            `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日 星期${weekdays[now.getDay()]}`;
+
+        function syncFromMain() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const data = JSON.parse(raw);
+                    if (data.floatTimerState) {
+                        const fs = data.floatTimerState;
+                        seconds = fs.seconds || 0;
+                        running = fs.running || false;
+                        paused = fs.paused || false;
+                        lastTick = fs.lastTick ? new Date(fs.lastTick).getTime() : null;
+                    }
+                }
+            } catch(e) {}
+            updateUI();
+        }
+
+        function pushToMain() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                const data = raw ? JSON.parse(raw) : {};
+                data.floatTimerState = {
+                    seconds: seconds, running: running, paused: paused,
+                    lastTick: lastTick ? new Date(lastTick).toISOString() : null,
+                    fromFloat: true, updatedAt: Date.now()
+                };
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+            } catch(e) {}
+        }
+
+        function formatTime(s) {
+            const h = Math.floor(s / 3600);
+            const m = Math.floor((s % 3600) / 60);
+            const sec = s % 60;
+            return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+        }
+
+        function updateUI() {
+            const fmt = formatTime(seconds);
+            display.textContent = fmt;
+            fullDisplay.textContent = fmt;
+            const runningActive = running && !paused;
+            const activeColor = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#A58B72';
+            display.style.color = runningActive ? '#A58B72' : '#7C6F64';
+            fullDisplay.style.color = runningActive ? '#A58B72' : '#7C6F64';
+            [startBtn, fullStartBtn].forEach(btn => btn.disabled = runningActive);
+            [pauseBtn, fullPauseBtn].forEach(btn => btn.disabled = !running || paused);
+            const msg = running && !paused ? '⏳ 专注中...'
+                : running && paused ? '⏸ 已暂停'
+                : seconds > 0 ? `⏹ 已记录 ${formatTime(seconds)}` : '点击 ▶ 开始专注';
+            statusText.textContent = msg;
+            fullStatus.textContent = msg;
+        }
+
+        let floatAccumulatedMs = 0;
+
+        function timerTick() {
+            if (!running || paused) return;
+            const now = Date.now();
+            if (lastTick) {
+                const elapsedMs = now - lastTick;
+                floatAccumulatedMs += elapsedMs;
+                const wholeSeconds = Math.floor(floatAccumulatedMs / 1000);
+                if (wholeSeconds > 0) {
+                    seconds += wholeSeconds;
+                    floatAccumulatedMs -= wholeSeconds * 1000;
+                    updateUI();
+                    pushToMain();
+                }
+            }
+            lastTick = now;
+            pushToMain();
+        }
+
+        function pollMainState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const data = JSON.parse(raw);
+                    if (data.floatTimerState && !data.floatTimerState.fromFloat) {
+                        const fs = data.floatTimerState;
+                        if (!running) {
+                            seconds = fs.seconds || 0; running = fs.running || false;
+                            paused = fs.paused || false;
+                            lastTick = fs.lastTick ? new Date(fs.lastTick).getTime() : null;
+                            updateUI();
+                        }
+                    }
+                }
+            } catch(e) {}
+        }
+
+        function handleStart() {
+            if (running && !paused) return;
+            if (paused) { running = true; paused = false; lastTick = Date.now(); updateUI(); pushToMain(); return; }
+            running = true; paused = false; lastTick = Date.now(); updateUI(); pushToMain();
+        }
+
+        function handlePause() {
+            if (!running || paused) return;
+            paused = true; updateUI(); pushToMain();
+        }
+
+        function handleReset() {
+            if (seconds > 0) {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (raw) {
+                        const data = JSON.parse(raw);
+                        if (!data.pendingFloatRecords) data.pendingFloatRecords = [];
+                        data.pendingFloatRecords.push({ seconds: seconds, timestamp: Date.now() });
+                        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+                    }
+                } catch(e) {}
+            }
+            seconds = 0; running = false; paused = false; lastTick = null; updateUI(); pushToMain();
+        }
+
+        [startBtn, fullStartBtn].forEach(btn => btn.addEventListener('click', handleStart));
+        [pauseBtn, fullPauseBtn].forEach(btn => btn.addEventListener('click', handlePause));
+        [resetBtn, fullResetBtn].forEach(btn => btn.addEventListener('click', handleReset));
+
+        setInterval(timerTick, 200);
+        setInterval(pollMainState, 1000);
+
+        syncFromMain();
+        updateUI();
+    </script>
+</body>
+</html>

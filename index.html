@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>专注学习打卡</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="float-timer" id="floatTimer">
+        <div class="float-timer-header" id="floatTimerHeader">
+            <span class="float-timer-title">⏱ 专注计时</span>
+            <button class="float-timer-close" id="floatTimerClose">✕</button>
+        </div>
+        <div class="float-timer-body">
+            <div class="float-timer-display"><span id="floatHours">00</span>:<span id="floatMinutes">00</span>:<span id="floatSeconds">00</span></div>
+            <div class="float-timer-controls">
+                <button class="btn-float btn-float-start" id="floatStartBtn">▶</button>
+                <button class="btn-float btn-float-pause" id="floatPauseBtn" disabled>⏸</button>
+                <button class="btn-float btn-float-reset" id="floatResetBtn">↺</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="container" id="mainContainer">
+        <header>
+            <div class="header-left">
+                <h1>📚 学习打卡</h1>
+                <p class="date" id="currentDate"></p>
+            </div>
+            <div class="header-right">
+                <div class="theme-picker">
+                    <span class="theme-label">🎨 主题</span>
+                    <div class="theme-presets" id="themePresets">
+                        <span class="theme-dot active" data-color="#C4B7A6" style="background:#C4B7A6" title="莫兰迪灰褐"></span>
+                        <span class="theme-dot" data-color="#B5A88C" style="background:#B5A88C" title="大地米色"></span>
+                        <span class="theme-dot" data-color="#9CA3AF" style="background:#9CA3AF" title="高级灰蓝"></span>
+                        <span class="theme-dot" data-color="#A8B5A0" style="background:#A8B5A0" title="雾霾绿"></span>
+                        <span class="theme-dot" data-color="#C4A4A4" style="background:#C4A4A4" title="莫兰迪粉"></span>
+                        <span class="theme-dot" data-color="#A8A0C4" style="background:#A8A0C4" title="丁香紫"></span>
+                    </div>
+                </div>
+                <span class="btn-float-toggle" id="editLayoutBtn" style="cursor:pointer;">🔀 排序</span>
+                <button class="btn-float-toggle" id="floatToggleBtn">🪟 独立浮窗</button>
+                <span class="streak">🔥 连续打卡 <strong id="streakCount">0</strong> 天</span>
+            </div>
+        </header>
+
+        <main>
+            <!-- 可排序的面板容器 -->
+            <div id="panelContainer" class="panel-container">
+                <!-- 面板由 JS 动态渲染，按 panelOrder 排序 -->
+            </div>
+        </main>
+
+        <footer><p>🎯 每天进步一点点，坚持带来大改变</p></footer>
+    </div>
+
+    <!-- 编辑每日打卡弹窗 -->
+    <div class="modal-overlay" id="editDailyModal" style="display:none;">
+        <div class="modal">
+            <div class="modal-header"><h3>✏️ 编辑每日打卡项目</h3><button class="modal-close" id="modalCloseBtn">✕</button></div>
+            <div class="modal-body">
+                <p class="modal-hint">可修改名称，或添加/删除项目</p>
+                <div id="editDailyList"></div>
+                <button class="btn btn-add-item" id="addDailyItemBtn">+ 添加项目</button>
+            </div>
+            <div class="modal-footer"><button class="btn btn-primary" id="saveDailyBtn">保存</button><button class="btn btn-reset" id="cancelDailyBtn">取消</button></div>
+        </div>
+    </div>
+
+    <!-- 开始专注弹窗 -->
+    <div class="modal-overlay" id="startSessionModal" style="display:none;">
+        <div class="modal">
+            <div class="modal-header"><h3>🎯 开始专注</h3></div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>📝 计划做什么？</label>
+                    <input type="text" id="sessionPlanInput" class="form-input" placeholder="例：复习高数第三章" maxlength="100">
+                </div>
+                <div class="form-group">
+                    <label>🔗 关联任务（可选）</label>
+                    <select id="sessionTaskSelect" class="form-input"><option value="">— 不关联 —</option></select>
+                </div>
+                <div class="form-group">
+                    <label>📎 关联考试（可选）</label>
+                    <input type="text" id="sessionExamInput" class="form-input" placeholder="例：期末考试" maxlength="50">
+                </div>
+            </div>
+            <div class="modal-footer"><button class="btn btn-primary" id="confirmStartBtn">✅ 开始专注</button><button class="btn btn-reset" id="cancelStartBtn">取消</button></div>
+        </div>
+    </div>
+
+    <!-- 结束专注弹窗 -->
+    <div class="modal-overlay" id="endSessionModal" style="display:none;">
+        <div class="modal">
+            <div class="modal-header"><h3>✅ 结束专注</h3></div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>📝 实际做了什么？</label>
+                    <input type="text" id="sessionActualInput" class="form-input" placeholder="留空则默认=计划内容" maxlength="100">
+                </div>
+                <p class="modal-hint" id="endSessionPlanHint">计划内容：</p>
+                <p class="modal-hint">专注时长：<strong id="endSessionDuration">0 秒</strong></p>
+            </div>
+            <div class="modal-footer"><button class="btn btn-primary" id="confirmEndBtn">✅ 保存记录</button><button class="btn btn-reset" id="cancelEndBtn">取消</button></div>
+        </div>
+    </div>
+
+    <!-- 考试管理弹窗 -->
+    <div class="modal-overlay" id="examModal" style="display:none;">
+        <div class="modal">
+            <div class="modal-header"><h3>📝 管理考试</h3><button class="modal-close" id="examModalClose">✕</button></div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>考试名称</label>
+                    <input type="text" id="examNameInput" class="form-input" placeholder="例：高等数学期末考试" maxlength="50">
+                </div>
+                <div class="form-group">
+                    <label>考试日期</label>
+                    <input type="date" id="examDateInput" class="form-input">
+                </div>
+                <button class="btn btn-add-item" id="addExamBtn">+ 添加考试</button>
+                <div style="margin-top:16px;border-top:1px solid #EDE9E2;padding-top:12px;">
+                    <p class="modal-hint">已添加的考试：</p>
+                    <div id="examList"></div>
+                </div>
+            </div>
+            <div class="modal-footer"><button class="btn btn-primary" id="examSaveBtn">完成</button></div>
+        </div>
+    </div>
+
+    <!-- 排序编辑弹窗 -->
+    <div class="modal-overlay" id="layoutModal" style="display:none;">
+        <div class="modal">
+            <div class="modal-header"><h3>🔀 调整面板顺序</h3><button class="modal-close" id="layoutModalClose">✕</button></div>
+            <div class="modal-body">
+                <p class="modal-hint">拖拽或点击上下箭头调整面板显示顺序</p>
+                <div id="layoutList"></div>
+            </div>
+            <div class="modal-footer"><button class="btn btn-primary" id="layoutSaveBtn">保存</button><button class="btn btn-reset" id="layoutCancelBtn">取消</button></div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
